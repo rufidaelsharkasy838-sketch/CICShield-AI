@@ -1,0 +1,6 @@
+{
+  "name": "CICShield AI",
+  "description": "Intelligent Network Intrusion Detection System powered by Machine Learning on the CIC-IDS-Collection dataset.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
