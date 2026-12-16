@@ -100,7 +100,7 @@ export function ModelPerformancePage() {
       </Card>
 
       {/* Selected Model Metric Tiles */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricTile
           label="Accuracy"
           value={formatPct(selectedModel?.accuracy)}

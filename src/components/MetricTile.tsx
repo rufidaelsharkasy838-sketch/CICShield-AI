@@ -48,16 +48,16 @@ export function MetricTile({
         </div>
       ) : (
         <>
-          <div className="mt-3 flex items-baseline gap-1.5">
+          <div className="mt-3 flex items-baseline gap-1.5 min-w-0">
             <span
-              className={`font-mono text-2xl font-semibold tracking-tight tabular-nums ${
-                isAvailable ? 'text-[#F3F1F5]' : 'text-[#89838F]'
+              className={`font-mono font-semibold tracking-tight tabular-nums truncate ${
+                isAvailable ? 'text-2xl text-[#F3F1F5]' : 'text-lg text-[#89838F]'
               }`}
             >
               {isAvailable ? value : 'Unavailable'}
             </span>
             {isAvailable && unit && (
-              <span className="text-xs font-mono text-[#89838F]">{unit}</span>
+              <span className="text-xs font-mono text-[#89838F] shrink-0">{unit}</span>
             )}
           </div>
           <p className="mt-1.5 text-xs text-[#89838F]">{sublabel}</p>

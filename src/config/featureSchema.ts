@@ -194,7 +194,7 @@ function normalizeFeatureArray(items: unknown[]): FeatureMetadata[] {
         description: `Numeric feature "${key}" imported from training metadata.`,
         group: 'Imported Features',
         inputType: 'float',
-        step: 'any' as unknown as number,
+        step: 'any',
         required: true,
       });
       return;

@@ -33,15 +33,17 @@ export async function apiRequest<T>(
   const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
 
   const url = buildApiUrl(path);
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+    ...((options.headers as Record<string, string> | undefined) ?? {}),
+  };
 
   try {
     const response = await fetch(url, {
       ...options,
       signal: controller.signal,
-      headers: {
-        'Content-Type': 'application/json',
-        ...(options.headers ?? {}),
-      },
+      headers,
     });
 
     window.clearTimeout(timeoutId);
@@ -66,8 +68,19 @@ export async function apiRequest<T>(
       };
     }
 
-    const payload = (await response.json()) as T;
-    return { data: payload, error: null };
+    try {
+      const payload = (await response.json()) as T;
+      return { data: payload, error: null };
+    } catch {
+      return {
+        data: null,
+        error: {
+          code: 'INVALID_RESPONSE',
+          message: 'Backend returned an invalid JSON payload.',
+          detail: `Expected JSON response from ${url}.`,
+        },
+      };
+    }
   } catch (err) {
     window.clearTimeout(timeoutId);
 

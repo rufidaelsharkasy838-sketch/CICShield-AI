@@ -155,35 +155,35 @@ export function AboutProjectPage() {
           className="lg:col-span-6"
         >
           <dl className="divide-y divide-white/[0.06] text-xs font-mono">
-            <div className="py-2.5 flex items-center justify-between gap-3">
+            <div className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3">
               <dt className="text-[#F3F1F5]">GET {API_ENDPOINTS.health}</dt>
               <dd className="text-[#89838F] font-sans">Backend & model readiness check</dd>
             </div>
-            <div className="py-2.5 flex items-center justify-between gap-3">
+            <div className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3">
               <dt className="text-[#F3F1F5]">GET {API_ENDPOINTS.overview}</dt>
               <dd className="text-[#89838F] font-sans">KPI totals & overview charts</dd>
             </div>
-            <div className="py-2.5 flex items-center justify-between gap-3">
+            <div className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3">
               <dt className="text-[#F3F1F5]">GET {API_ENDPOINTS.featureSchema}</dt>
               <dd className="text-[#89838F] font-sans">Exact trained feature metadata</dd>
             </div>
-            <div className="py-2.5 flex items-center justify-between gap-3">
+            <div className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3">
               <dt className="text-[#FF3155]">POST {API_ENDPOINTS.predict}</dt>
               <dd className="text-[#89838F] font-sans">Live flow classification & confidence</dd>
             </div>
-            <div className="py-2.5 flex items-center justify-between gap-3">
+            <div className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3">
               <dt className="text-[#F3F1F5]">GET {API_ENDPOINTS.modelPerformance}</dt>
               <dd className="text-[#89838F] font-sans">Metrics, confusion matrices & curves</dd>
             </div>
-            <div className="py-2.5 flex items-center justify-between gap-3">
+            <div className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3">
               <dt className="text-[#F3F1F5]">GET {API_ENDPOINTS.datasetAnalytics}</dt>
               <dd className="text-[#89838F] font-sans">CIC-IDS distributions & missingness</dd>
             </div>
-            <div className="py-2.5 flex items-center justify-between gap-3">
+            <div className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3">
               <dt className="text-[#F3F1F5]">GET {API_ENDPOINTS.explainableAi}</dt>
               <dd className="text-[#89838F] font-sans">Global & local SHAP attributions</dd>
             </div>
-            <div className="py-2.5 flex items-center justify-between gap-3">
+            <div className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3">
               <dt className="text-[#F3F1F5]">GET {API_ENDPOINTS.threats}</dt>
               <dd className="text-[#89838F] font-sans">Logged threat investigation records</dd>
             </div>

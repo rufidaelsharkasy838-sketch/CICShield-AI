@@ -13,7 +13,7 @@ export interface FeatureMetadata {
   unit?: string;
   min?: number;
   max?: number;
-  step?: number;
+  step?: number | 'any';
   required?: boolean;
   defaultValue?: string;
 }

@@ -51,7 +51,7 @@ export function ConfidenceBreakdownChart({
           <YAxis
             type="category"
             dataKey="label"
-            width={100}
+            width={88}
             tick={{ fill: '#F3F1F5', fontSize: 11 }}
             axisLine={false}
             tickLine={false}

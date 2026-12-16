@@ -43,6 +43,7 @@ export function LivePredictionPage() {
   const [isPredicting, setIsPredicting] = useState<boolean>(false);
   const [prediction, setPrediction] = useState<PredictionResponse | null>(null);
   const [predictError, setPredictError] = useState<ApiError | null>(null);
+  const [formValidationMessage, setFormValidationMessage] = useState<string | null>(null);
 
   const [isSchemaModalOpen, setIsSchemaModalOpen] = useState<boolean>(false);
   const [rawSchemaJson, setRawSchemaJson] = useState<string>('');
@@ -134,6 +135,7 @@ export function LivePredictionPage() {
     setErrors({});
     setPrediction(null);
     setPredictError(null);
+    setFormValidationMessage(null);
   };
 
   const handleSyncSchema = async () => {
@@ -193,13 +195,13 @@ export function LivePredictionPage() {
 
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) {
-      setPredictError({
-        code: 'INVALID_RESPONSE',
-        message: `Please resolve ${Object.keys(validationErrors).length} invalid input field(s) before running inference.`,
-      });
+      setFormValidationMessage(
+        `Please resolve ${Object.keys(validationErrors).length} invalid input field(s) before running inference.`
+      );
       return;
     }
 
+    setFormValidationMessage(null);
     setIsPredicting(true);
     setPrediction(null);
 
@@ -285,7 +287,7 @@ export function LivePredictionPage() {
               ? 'Custom imported schema'
               : 'Configurable schema template — awaiting Kaggle metadata'
           } · ${filledCount}/${schema.features.length} filled`}
-          className="xl:col-span-5"
+          className="xl:col-span-4"
           noPadding
         >
           <form onSubmit={handlePredict} noValidate>
@@ -400,40 +402,51 @@ export function LivePredictionPage() {
             </div>
 
             {/* Action Footer */}
-            <div className="p-4 border-t border-white/[0.06] bg-[#111019]/80 flex flex-wrap items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={handleReset}
-                disabled={isPredicting}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#17131B] border border-[#2B2233] px-3.5 py-2.5 text-xs font-medium text-[#89838F] hover:text-[#F3F1F5] hover:border-[#3E3149] transition-colors whitespace-nowrap disabled:opacity-50"
-              >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Reset</span>
-              </button>
-
-              <div className="flex items-center gap-3">
-                {invalidCount > 0 && (
-                  <span className="text-xs text-[#FF3155] tabular-nums">
-                    {invalidCount} invalid
-                  </span>
-                )}
-                <button
-                  type="submit"
-                  disabled={isPredicting}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#C8203B] hover:bg-[#FF3155] px-5 py-2.5 text-xs font-semibold text-white transition-colors whitespace-nowrap crimson-glow-subtle disabled:opacity-60"
+            <div className="p-4 border-t border-white/[0.06] bg-[#111019]/80 space-y-3">
+              {formValidationMessage && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-lg bg-[#C8203B]/10 border border-[#FF3155]/35 px-3 py-2 text-xs text-[#FF3155]"
                 >
-                  {isPredicting ? (
-                    <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                      <span>Analyzing Flow...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Predict Traffic</span>
-                    </>
-                  )}
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{formValidationMessage}</span>
+                </div>
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  disabled={isPredicting}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#17131B] border border-[#2B2233] px-3.5 py-2.5 text-xs font-medium text-[#89838F] hover:text-[#F3F1F5] hover:border-[#3E3149] transition-colors whitespace-nowrap disabled:opacity-50"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Reset</span>
                 </button>
+
+                <div className="flex items-center gap-3">
+                  {invalidCount > 0 && (
+                    <span className="text-xs text-[#FF3155] tabular-nums">
+                      {invalidCount} invalid
+                    </span>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={isPredicting}
+                    className="inline-flex items-center gap-2 rounded-lg bg-[#C8203B] hover:bg-[#FF3155] px-5 py-2.5 text-xs font-semibold text-white transition-colors whitespace-nowrap crimson-glow-subtle disabled:opacity-60"
+                  >
+                    {isPredicting ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        <span>Analyzing Flow...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Predict Traffic</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
             </div>
           </form>
@@ -443,7 +456,7 @@ export function LivePredictionPage() {
         <Card
           title="Prediction Verdict"
           subtitle="Real-time classifier inference output"
-          className={`xl:col-span-4 ${
+          className={`xl:col-span-4 2xl:col-span-5 ${
             prediction?.verdict === 'Attack'
               ? 'border-[#FF3155]/60 crimson-glow'
               : prediction?.verdict === 'Benign'
@@ -619,7 +632,7 @@ export function LivePredictionPage() {
         </Card>
 
         {/* RIGHT PANEL: Prediction Details & Confidence Visualization */}
-        <div className="xl:col-span-3 space-y-5">
+        <div className="xl:col-span-4 2xl:col-span-3 space-y-5">
           <Card
             title="Class Confidence"
             subtitle="Probability distribution across target labels"
