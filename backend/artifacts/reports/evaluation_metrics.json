@@ -1,0 +1,90 @@
+{
+  "multiclass": {
+    "SGDClassifier": {
+      "Accuracy": 0.9011260871865382,
+      "Precision": 0.3716760386700317,
+      "Recall": 0.24928731014654182,
+      "F1": 0.27511551648195925,
+      "ROC_AUC": NaN
+    },
+    "LightGBM": {
+      "Accuracy": 0.9883415316029248,
+      "Precision": 0.9021179327002536,
+      "Recall": 0.8423168717781045,
+      "F1": 0.8578065792941484,
+      "ROC_AUC": 0.9911046637169932
+    }
+  },
+  "binary": {
+    "SGDClassifier": {
+      "Accuracy": 0.8795478852936733,
+      "Precision": 0.8962540319301765,
+      "Recall": 0.5006397008168487,
+      "F1": 0.642425890935938,
+      "ROC_AUC": NaN
+    },
+    "LightGBM": {
+      "Accuracy": 0.9880971924449024,
+      "Precision": 0.9971217902252385,
+      "Recall": 0.9476631363256696,
+      "F1": 0.9717635612276847,
+      "ROC_AUC": 0.9937640274532783
+    }
+  },
+  "training_seconds": {
+    "sgd_multiclass": 616.2152736186981,
+    "lightgbm_multiclass": 2679.21737909317,
+    "sgd_binary": 56.922648668289185,
+    "lightgbm_binary": 126.80828428268433
+  },
+  "dataset": {
+    "rows_loaded": 9167581,
+    "rows_used": 9167581,
+    "feature_count": 57,
+    "target_column": "Label",
+    "classes": [
+      "Benign",
+      "Botnet",
+      "Bruteforce-FTP",
+      "Bruteforce-SSH",
+      "DDoS",
+      "DDoS-DNS",
+      "DDoS-Ddossim",
+      "DDoS-HOIC",
+      "DDoS-LDAP",
+      "DDoS-LOIC-HTTP",
+      "DDoS-MSSQL",
+      "DDoS-NTP",
+      "DDoS-NetBIOS",
+      "DDoS-SNMP",
+      "DDoS-Slowloris",
+      "DDoS-Syn",
+      "DDoS-TFTP",
+      "DDoS-UDP",
+      "DDoS-UDPLag",
+      "DoS-Goldeneye",
+      "DoS-Heartbleed",
+      "DoS-Hulk",
+      "DoS-Rudy",
+      "DoS-Slowbody",
+      "DoS-Slowheaders",
+      "DoS-Slowhttptest",
+      "DoS-Slowloris",
+      "DoS-Slowread",
+      "Infiltration",
+      "Portscan",
+      "Webattack-SQLi",
+      "Webattack-XSS",
+      "Webattack-bruteforce"
+    ],
+    "files": [
+      "/kaggle/input/datasets/dhoogla/cicidscollection/cic-collection.parquet"
+    ]
+  },
+  "split": {
+    "development_rows": 7334064,
+    "holdout_rows": 1833517,
+    "random_state": 42,
+    "holdout_fraction": 0.2
+  }
+}
