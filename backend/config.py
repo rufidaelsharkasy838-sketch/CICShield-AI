@@ -62,7 +62,15 @@ class Settings:
         default_factory=lambda: _parse_cors_origins(os.getenv("CORS_ORIGINS"))
     )
 
-    # Expected artifact filenames exported from Kaggle
+    # Real Kaggle artifact paths (relative to artifacts_dir)
+    model_bundle_file: str = "models/cicshield_models.joblib"
+    model_metadata_file: str = "models/model_metadata.json"
+    evaluation_metrics_file: str = "evaluation_metrics.json"
+    run_summary_file: str = "run_summary.json"
+    global_importance_csv_file: str = "reports/global_feature_importance.csv"
+    permutation_importance_csv_file: str = "reports/permutation_importance.csv"
+
+    # Legacy / optional artifact filenames
     feature_metadata_file: str = "feature_metadata.json"
     binary_model_file: str = "binary_model.joblib"
     multiclass_model_file: str = "multiclass_model.joblib"

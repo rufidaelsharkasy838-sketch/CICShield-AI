@@ -24,7 +24,7 @@ export function OverviewPage() {
   const { status, openConfigModal } = useBackendStatus();
   const { data, isLoading, error, refetch } = useApiQuery(
     () => cicshieldApi.getOverview(),
-    [status.baseUrl, status.connected]
+    [status.baseUrl, status.connected, status.modelLoaded, status.checkedAt]
   );
 
   return (

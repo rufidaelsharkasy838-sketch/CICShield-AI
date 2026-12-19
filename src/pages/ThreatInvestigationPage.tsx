@@ -16,7 +16,7 @@ export function ThreatInvestigationPage() {
   const { status } = useBackendStatus();
   const { data, isLoading, refetch } = useApiQuery(
     () => cicshieldApi.getThreats(),
-    [status.baseUrl, status.connected]
+    [status.baseUrl, status.connected, status.modelLoaded, status.checkedAt]
   );
 
   const records = data ?? [];

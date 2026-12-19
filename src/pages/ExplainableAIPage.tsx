@@ -23,7 +23,7 @@ export function ExplainableAIPage() {
   const { status } = useBackendStatus();
   const { data, isLoading, refetch } = useApiQuery(
     () => cicshieldApi.getExplainableAi(),
-    [status.baseUrl, status.connected]
+    [status.baseUrl, status.connected, status.modelLoaded, status.checkedAt]
   );
 
   const summaryPoints = data?.shapSummaryPoints ?? [];
@@ -59,46 +59,70 @@ export function ExplainableAIPage() {
           label="Explained Model"
           value={data?.modelName ?? null}
           icon={<BrainCircuit className="h-4 w-4" />}
-          sublabel="Classifier bound to SHAP explainer"
+          sublabel="Classifier artifact under inspection"
           tone="crimson"
           isLoading={isLoading}
         />
         <MetricTile
-          label="Explainer Method"
+          label="Attribution Methods"
           value={data?.explainerType ?? null}
           icon={<Sparkles className="h-4 w-4" />}
-          sublabel="e.g., TreeExplainer / KernelExplainer"
+          sublabel="Exported CSV reports & live TreeSHAP"
           tone="neutral"
           isLoading={isLoading}
         />
         <MetricTile
-          label="Evaluated Background Samples"
+          label="Holdout Evaluation Rows"
           value={data?.sampleCount != null ? data.sampleCount.toLocaleString() : null}
           icon={<BrainCircuit className="h-4 w-4" />}
-          sublabel="Flows used to compute global SHAP values"
+          sublabel="Holdout flows for permutation importance"
           tone="safe"
           isLoading={isLoading}
         />
       </div>
 
-      {/* Global Feature Importance & SHAP Summary Plot */}
+      {/* Global Feature Importance & Permutation Importance */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <Card
-          title="Global Feature Importance"
-          subtitle="Mean(|SHAP value|) impact across evaluated test traffic"
+          title="Global Feature Importance (Top 15)"
+          subtitle={
+            data?.importanceMetricLabel
+              ? `${data.importanceMetricLabel} from global_feature_importance.csv`
+              : 'Tree split importance across the trained classifier'
+          }
           className="lg:col-span-6"
         >
           <GlobalFeatureImportanceChart
             data={data?.globalImportance ?? []}
             isLoading={isLoading}
+            seriesName="Split Importance"
+            barColor="#C8203B"
+            decimals={0}
           />
         </Card>
 
         <Card
-          title="SHAP Summary Plot"
-          subtitle="Distribution of per-sample SHAP impact vs. normalized feature magnitude"
+          title="Permutation Importance (Top 15)"
+          subtitle="Mean validation score decrease from permutation_importance.csv"
           className="lg:col-span-6"
         >
+          <GlobalFeatureImportanceChart
+            data={data?.permutationImportance ?? []}
+            isLoading={isLoading}
+            seriesName="Permutation Drop"
+            barColor="#F4B544"
+            decimals={4}
+            emptyTitle="Permutation importance not loaded"
+            emptyDescription="Exported permutation importance scores will render here once reports/permutation_importance.csv is available."
+          />
+        </Card>
+      </div>
+
+      {/* SHAP Summary Plot (only rendered if genuine SHAP beeswarm points exist) */}
+      <Card
+        title="SHAP Summary Plot"
+        subtitle="Per-sample SHAP beeswarm distribution across evaluated background flows"
+      >
           {isLoading ? (
             <SkeletonBlock className="h-72 w-full" />
           ) : summaryPoints.length > 0 ? (
@@ -131,13 +155,12 @@ export function ExplainableAIPage() {
             <EmptyState
               compact
               icon={<BrainCircuit className="h-5 w-5" />}
-              title="SHAP summary plot placeholder"
-              description="Beeswarm / scatter SHAP distribution points will render here once exported from your Kaggle XAI evaluation step. No synthetic SHAP values are displayed."
+              title="Global SHAP summary plot not exported"
+              description="Per-sample SHAP beeswarm coordinates were not exported in the Kaggle report bundle. Real LightGBM Split Importance, Holdout Permutation Importance, and live per-flow TreeSHAP explanations are shown on this page."
               artifactHint="GET /api/xai/global -> shapSummaryPoints[]"
             />
           )}
-        </Card>
-      </div>
+      </Card>
 
       {/* Local Prediction Explanation & Feature Contribution Table */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">

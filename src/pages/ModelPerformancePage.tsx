@@ -15,7 +15,7 @@ export function ModelPerformancePage() {
   const { status } = useBackendStatus();
   const { data, isLoading, refetch } = useApiQuery(
     () => cicshieldApi.getModelPerformance(),
-    [status.baseUrl, status.connected]
+    [status.baseUrl, status.connected, status.modelLoaded, status.checkedAt]
   );
 
   const models = data?.models ?? [];
@@ -135,7 +135,9 @@ export function ModelPerformancePage() {
         />
         <MetricTile
           label="ROC-AUC"
-          value={selectedModel ? selectedModel.rocAuc.toFixed(4) : null}
+          value={
+            selectedModel?.rocAuc != null ? selectedModel.rocAuc.toFixed(4) : null
+          }
           icon={<Gauge className="h-4 w-4" />}
           sublabel="Area under ROC curve"
           tone="crimson"
@@ -274,7 +276,7 @@ export function ModelPerformancePage() {
                       {(m.f1Score * 100).toFixed(2)}%
                     </td>
                     <td className="py-3 pr-4 text-right font-mono tabular-nums text-[#FF3155]">
-                      {m.rocAuc.toFixed(4)}
+                      {m.rocAuc != null ? m.rocAuc.toFixed(4) : '—'}
                     </td>
                     <td className="py-3 pr-4 text-right font-mono tabular-nums text-[#89838F]">
                       {m.trainingTimeSec != null ? m.trainingTimeSec.toFixed(2) : '—'}

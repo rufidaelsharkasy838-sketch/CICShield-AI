@@ -39,6 +39,7 @@ export function LivePredictionPage() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedGroup, setSelectedGroup] = useState<string>('All');
+  const [selectedModelId, setSelectedModelId] = useState<string>('auto');
 
   const [isPredicting, setIsPredicting] = useState<boolean>(false);
   const [prediction, setPrediction] = useState<PredictionResponse | null>(null);
@@ -75,7 +76,7 @@ export function LivePredictionPage() {
     return () => {
       active = false;
     };
-  }, [status.connected, status.baseUrl]);
+  }, [status.connected, status.baseUrl, status.modelLoaded]);
 
   const groups = useMemo(() => {
     const unique = Array.from(new Set(schema.features.map((f) => f.group)));
@@ -135,6 +136,16 @@ export function LivePredictionPage() {
     setErrors({});
     setPrediction(null);
     setPredictError(null);
+    setFormValidationMessage(null);
+  };
+
+  const handleInitializeZeros = () => {
+    const zeroMap: FormValues = {};
+    for (const f of schema.features) {
+      zeroMap[f.key] = '0';
+    }
+    setValues(zeroMap);
+    setErrors({});
     setFormValidationMessage(null);
   };
 
@@ -206,6 +217,7 @@ export function LivePredictionPage() {
     setPrediction(null);
 
     const res = await cicshieldApi.predictTraffic({
+      modelId: selectedModelId === 'auto' ? undefined : selectedModelId,
       features: numericFeatures,
       metadata: {
         source: 'cicshield-web-console',
@@ -306,6 +318,31 @@ export function LivePredictionPage() {
                   aria-label="Filter network traffic features"
                   className="w-full rounded-lg bg-[#0B0B10] border border-[#271F2E] pl-9 pr-3 py-2 text-xs text-[#F3F1F5] placeholder:text-[#89838F]/70 focus:outline-none focus:border-[#C8203B]"
                 />
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="model-mode-select" className="text-[11px] font-medium text-[#89838F] shrink-0">
+                  Classifier Mode
+                </label>
+                <select
+                  id="model-mode-select"
+                  value={selectedModelId}
+                  onChange={(e) => setSelectedModelId(e.target.value)}
+                  className="flex-1 rounded-lg bg-[#0B0B10] border border-[#271F2E] px-2.5 py-1.5 text-xs text-[#F3F1F5] focus:outline-none focus:border-[#C8203B]"
+                >
+                  <option value="auto">Auto (Binary Screening + Multiclass)</option>
+                  {(status.availableModelSlots && status.availableModelSlots.length > 0
+                    ? status.availableModelSlots
+                    : [
+                        { modelId: 'multiclass', modelName: 'LightGBM (Multiclass)', taskType: 'multiclass' },
+                        { modelId: 'binary', modelName: 'LightGBM (Binary)', taskType: 'binary' },
+                      ]
+                  ).map((slot) => (
+                    <option key={slot.modelId} value={slot.modelId}>
+                      {slot.modelName}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
@@ -412,16 +449,26 @@ export function LivePredictionPage() {
                   <span>{formValidationMessage}</span>
                 </div>
               )}
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={handleReset}
-                  disabled={isPredicting}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#17131B] border border-[#2B2233] px-3.5 py-2.5 text-xs font-medium text-[#89838F] hover:text-[#F3F1F5] hover:border-[#3E3149] transition-colors whitespace-nowrap disabled:opacity-50"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Reset</span>
-                </button>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleReset}
+                    disabled={isPredicting}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#17131B] border border-[#2B2233] px-3 py-2.5 text-xs font-medium text-[#89838F] hover:text-[#F3F1F5] hover:border-[#3E3149] transition-colors whitespace-nowrap disabled:opacity-50"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Reset</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleInitializeZeros}
+                    disabled={isPredicting}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#17131B] border border-[#2B2233] px-3 py-2.5 text-xs font-medium text-[#89838F] hover:text-[#F3F1F5] hover:border-[#3E3149] transition-colors whitespace-nowrap disabled:opacity-50"
+                  >
+                    <span>Fill 0s</span>
+                  </button>
+                </div>
 
                 <div className="flex items-center gap-3">
                   {invalidCount > 0 && (

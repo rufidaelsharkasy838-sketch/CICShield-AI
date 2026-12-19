@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from model_loader import ArtifactRegistry, LoadedModelSlot
 from schemas import (
     ClassProbability,
+    LocalExplanation,
     LocalFeatureContribution,
     PredictionRequest,
     PredictionResponse,
@@ -45,7 +46,10 @@ class FeatureValidationError(Exception):
 
 def is_benign_label(label: str) -> bool:
     normalized = label.strip().lower()
-    return normalized in {"benign", "normal", "0", "false", "non-attack"}
+    return (
+        normalized in {"benign", "benign/normal", "normal", "0", "false", "non-attack"}
+        or "benign" in normalized
+    )
 
 
 def derive_severity(verdict: TrafficVerdict, confidence: float) -> Optional[ThreatSeverity]:
@@ -126,7 +130,7 @@ class InferenceEngine:
         self,
         request: PredictionRequest,
         registry: ArtifactRegistry,
-    ) -> PredictionResponse:
+    ) -> Tuple[PredictionResponse, Optional[LocalExplanation]]:
         if not registry.has_any_model() or not registry.has_feature_schema():
             raise ModelNotReadyError(
                 "ML model not connected yet — waiting for trained model artifacts."
@@ -146,47 +150,61 @@ class InferenceEngine:
             )
 
         start_ns = time.perf_counter_ns()
+        model_input = self._prepare_model_input(
+            ordered_vector, feature_schema, registry.state.preprocessor
+        )
 
-        model_input = self._prepare_model_input(ordered_vector, feature_schema, registry.state.preprocessor)
-
-        # Dual binary + multiclass routing when no explicit modelId is forced
         binary_slot = registry.get_binary_model()
         multiclass_slot = registry.get_multiclass_model()
 
+        # Dual binary + multiclass routing when no explicit modelId is specified
         if request.modelId is None and binary_slot is not None and multiclass_slot is not None:
-            bin_label, bin_conf, bin_probs = self._infer_slot(binary_slot, model_input)
+            bin_label, bin_conf, bin_probs, bin_raw = self._infer_slot(binary_slot, model_input)
             if is_benign_label(bin_label):
                 active_slot = binary_slot
                 predicted_label = "Benign"
                 confidence = bin_conf
                 probabilities = bin_probs
+                predicted_raw = bin_raw
             else:
                 active_slot = multiclass_slot
-                predicted_label, confidence, probabilities = self._infer_slot(
+                predicted_label, confidence, probabilities, predicted_raw = self._infer_slot(
                     multiclass_slot, model_input
                 )
         else:
             active_slot = selected_slot
-            predicted_label, confidence, probabilities = self._infer_slot(active_slot, model_input)
+            predicted_label, confidence, probabilities, predicted_raw = self._infer_slot(
+                active_slot, model_input
+            )
 
         verdict: TrafficVerdict = "Benign" if is_benign_label(predicted_label) else "Attack"
-        if verdict == "Benign" and predicted_label.strip() in {"0", "false", "False"}:
+        if verdict == "Benign" and predicted_label.strip().lower() in {"0", "false", "benign/normal"}:
             predicted_label = "Benign"
         elif verdict == "Attack" and predicted_label.strip() in {"1", "true", "True"}:
             predicted_label = "Attack"
 
         elapsed_ms = (time.perf_counter_ns() - start_ns) / 1_000_000.0
         severity = derive_severity(verdict, confidence)
+        prediction_id = f"pred-{uuid.uuid4().hex[:12]}"
 
-        top_contributions = self._compute_local_shap(
-            registry.state.shap_explainer,
-            model_input,
-            feature_schema,
-            cleaned_map,
+        top_contributions, local_explanation = self._compute_local_explanation(
+            prediction_id=prediction_id,
+            predicted_label=predicted_label,
+            predicted_raw=predicted_raw,
+            verdict=verdict,
+            active_slot=active_slot,
+            binary_slot=binary_slot,
+            external_explainer=registry.state.shap_explainer,
+            model_input=model_input,
+            feature_schema=feature_schema,
+            cleaned_map=cleaned_map,
         )
 
-        return PredictionResponse(
-            predictionId=f"pred-{uuid.uuid4().hex[:12]}",
+        # Keep top probabilities concise on multiclass outputs (33 classes -> top 8)
+        top_probabilities = probabilities[:10]
+
+        response = PredictionResponse(
+            predictionId=prediction_id,
             verdict=verdict,
             predictedClass=predicted_label,
             confidence=confidence,
@@ -195,12 +213,13 @@ class InferenceEngine:
             modelVersion=active_slot.model_version,
             inferenceTimeMs=round(elapsed_ms, 3),
             timestamp=datetime.now(timezone.utc).isoformat(),
-            probabilities=probabilities,
+            probabilities=top_probabilities,
             topContributions=top_contributions,
             explanationSummary=(
                 f"Classified as {predicted_label} ({verdict}) with {confidence * 100:.2f}% confidence using {active_slot.model_name}."
             ),
         )
+        return response, local_explanation
 
     @staticmethod
     def _prepare_model_input(
@@ -224,7 +243,7 @@ class InferenceEngine:
     def _infer_slot(
         slot: LoadedModelSlot,
         model_input: Any,
-    ) -> Tuple[str, float, List[ClassProbability]]:
+    ) -> Tuple[str, float, List[ClassProbability], Any]:
         estimator = slot.estimator
         raw_pred = estimator.predict(model_input)[0]
         predicted_label = InferenceEngine._decode_label(raw_pred, slot)
@@ -267,32 +286,81 @@ class InferenceEngine:
                 )
             )
 
-        return predicted_label, confidence, probabilities
+        return predicted_label, confidence, probabilities, raw_pred
 
     @staticmethod
     def _decode_label(raw_label: Any, slot: LoadedModelSlot) -> str:
+        # 1. Check explicit string mapping (e.g. binary_label_mapping {'0': 'Benign/Normal', '1': 'Attack'})
+        if slot.label_mapping:
+            key = str(raw_label)
+            if key in slot.label_mapping:
+                return slot.label_mapping[key]
+            try:
+                int_key = str(int(raw_label))
+                if int_key in slot.label_mapping:
+                    return slot.label_mapping[int_key]
+            except (TypeError, ValueError):
+                pass
+
+        # 2. Check fitted sklearn LabelEncoder
         if slot.label_encoder is not None:
             try:
                 decoded = slot.label_encoder.inverse_transform([raw_label])[0]
                 return str(decoded)
             except Exception:
                 pass
-        if slot.class_names is not None and isinstance(raw_label, (int,)):
-            if 0 <= raw_label < len(slot.class_names):
-                return str(slot.class_names[raw_label])
+
+        # 3. Fallback to ordered class_names list for integer class indices
+        if slot.class_names is not None:
+            try:
+                idx = int(raw_label)
+                if 0 <= idx < len(slot.class_names) and not isinstance(raw_label, bool):
+                    return str(slot.class_names[idx])
+            except (TypeError, ValueError):
+                pass
+
         return str(raw_label)
 
     @staticmethod
-    def _compute_local_shap(
-        explainer: Any,
+    def _compute_local_explanation(
+        prediction_id: str,
+        predicted_label: str,
+        predicted_raw: Any,
+        verdict: TrafficVerdict,
+        active_slot: LoadedModelSlot,
+        binary_slot: Optional[LoadedModelSlot],
+        external_explainer: Any,
         model_input: Any,
         feature_schema: List[Dict[str, Any]],
         cleaned_map: Dict[str, float],
-    ) -> Optional[List[LocalFeatureContribution]]:
-        if explainer is None:
-            return None
+    ) -> Tuple[Optional[List[LocalFeatureContribution]], Optional[LocalExplanation]]:
+        # Prefer genuine LightGBM TreeSHAP (pred_contrib=True) when estimator supports it
+        target_slot = active_slot
+        if (
+            active_slot.task_type == "multiclass"
+            and verdict == "Benign"
+            and binary_slot is not None
+        ):
+            # Explain Benign flow against Attack log-odds so negative SHAP cleanly denotes "Supports Benign"
+            target_slot = binary_slot
+
+        tree_shap_result = InferenceEngine._compute_lgbm_pred_contrib(
+            prediction_id=prediction_id,
+            predicted_label=predicted_label,
+            predicted_raw=predicted_raw,
+            slot=target_slot,
+            model_input=model_input,
+            feature_schema=feature_schema,
+            cleaned_map=cleaned_map,
+        )
+        if tree_shap_result is not None:
+            return tree_shap_result
+
+        if external_explainer is None:
+            return None, None
+
         try:
-            shap_vals = explainer.shap_values(model_input)
+            shap_vals = external_explainer.shap_values(model_input)
             if isinstance(shap_vals, list):
                 row_vals = shap_vals[-1][0]
             elif getattr(shap_vals, "ndim", 0) == 3:
@@ -300,24 +368,110 @@ class InferenceEngine:
             else:
                 row_vals = shap_vals[0]
 
-            contributions: List[LocalFeatureContribution] = []
-            for idx, meta in enumerate(feature_schema):
-                if idx >= len(row_vals):
-                    break
-                key = meta["key"]
-                shap_float = float(row_vals[idx])
-                contributions.append(
-                    LocalFeatureContribution(
-                        featureKey=key,
-                        featureLabel=str(meta.get("label") or key),
-                        featureValue=cleaned_map.get(key, 0.0),
-                        shapValue=shap_float,
-                        direction="increases_risk" if shap_float >= 0 else "decreases_risk",
-                    )
-                )
+            contributions = InferenceEngine._build_contributions(
+                row_vals=row_vals,
+                feature_schema=feature_schema,
+                cleaned_map=cleaned_map,
+            )
+            base_val = 0.0
+            expected = getattr(external_explainer, "expected_value", None)
+            if isinstance(expected, (int, float)):
+                base_val = float(expected)
+            elif isinstance(expected, (list, tuple)) and len(expected) > 0:
+                base_val = float(expected[-1])
 
-            contributions.sort(key=lambda item: abs(item.shapValue), reverse=True)
-            return contributions[:10]
+            total_shap = sum(float(row_vals[i]) for i in range(min(len(row_vals), len(feature_schema))))
+            return contributions, LocalExplanation(
+                predictionId=prediction_id,
+                predictedClass=predicted_label,
+                baseValue=round(base_val, 6),
+                outputValue=round(base_val + total_shap, 6),
+                contributions=contributions,
+            )
         except Exception as exc:
             logger.warning("Local SHAP explanation skipped due to explainer mismatch: %s", exc)
+            return None, None
+
+    @staticmethod
+    def _compute_lgbm_pred_contrib(
+        prediction_id: str,
+        predicted_label: str,
+        predicted_raw: Any,
+        slot: LoadedModelSlot,
+        model_input: Any,
+        feature_schema: List[Dict[str, Any]],
+        cleaned_map: Dict[str, float],
+    ) -> Optional[Tuple[List[LocalFeatureContribution], LocalExplanation]]:
+        estimator = slot.estimator
+        if "LGBM" not in type(estimator).__name__:
             return None
+
+        try:
+            raw_contribs = estimator.predict(model_input, pred_contrib=True)
+            if np is None:
+                return None
+            arr = np.asarray(raw_contribs, dtype=float)
+            n_features = len(feature_schema)
+            row = arr[0]
+
+            if slot.task_type == "binary" or row.size == n_features + 1:
+                feature_vals = row[:n_features]
+                base_val = float(row[-1])
+                output_val = float(np.sum(row))
+            else:
+                raw_classes = getattr(estimator, "classes_", None)
+                n_classes = len(raw_classes) if raw_classes is not None else max(1, row.size // (n_features + 1))
+                reshaped = row.reshape(n_classes, n_features + 1)
+
+                class_idx = 0
+                if raw_classes is not None:
+                    matches = np.where(raw_classes == predicted_raw)[0]
+                    if len(matches) > 0:
+                        class_idx = int(matches[0])
+
+                selected_row = reshaped[class_idx]
+                feature_vals = selected_row[:n_features]
+                base_val = float(selected_row[-1])
+                output_val = float(np.sum(selected_row))
+
+            contributions = InferenceEngine._build_contributions(
+                row_vals=feature_vals,
+                feature_schema=feature_schema,
+                cleaned_map=cleaned_map,
+            )
+            return contributions, LocalExplanation(
+                predictionId=prediction_id,
+                predictedClass=predicted_label,
+                baseValue=round(base_val, 6),
+                outputValue=round(output_val, 6),
+                contributions=contributions,
+            )
+        except Exception as exc:
+            logger.warning("LightGBM pred_contrib failed for %s: %s", slot.model_id, exc)
+            return None
+
+    @staticmethod
+    def _build_contributions(
+        row_vals: Any,
+        feature_schema: List[Dict[str, Any]],
+        cleaned_map: Dict[str, float],
+    ) -> List[LocalFeatureContribution]:
+        contributions: List[LocalFeatureContribution] = []
+        for idx, meta in enumerate(feature_schema):
+            if idx >= len(row_vals):
+                break
+            key = meta["key"]
+            shap_float = float(row_vals[idx])
+            if not math.isfinite(shap_float):
+                shap_float = 0.0
+            contributions.append(
+                LocalFeatureContribution(
+                    featureKey=key,
+                    featureLabel=str(meta.get("label") or key),
+                    featureValue=cleaned_map.get(key, 0.0),
+                    shapValue=round(shap_float, 6),
+                    direction="increases_risk" if shap_float >= 0 else "decreases_risk",
+                )
+            )
+        contributions.sort(key=lambda item: abs(item.shapValue), reverse=True)
+        return contributions[:10]

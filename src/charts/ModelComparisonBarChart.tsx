@@ -42,7 +42,7 @@ export function ModelComparisonBarChart({ models, isLoading = false }: ModelComp
     precision: Number((m.precision * 100).toFixed(2)),
     recall: Number((m.recall * 100).toFixed(2)),
     f1Score: Number((m.f1Score * 100).toFixed(2)),
-    rocAuc: Number((m.rocAuc * 100).toFixed(2)),
+    rocAuc: m.rocAuc != null ? Number((m.rocAuc * 100).toFixed(2)) : null,
   }));
 
   return (

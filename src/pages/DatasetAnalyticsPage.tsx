@@ -21,7 +21,7 @@ export function DatasetAnalyticsPage() {
   const { status } = useBackendStatus();
   const { data, isLoading, refetch } = useApiQuery(
     () => cicshieldApi.getDatasetAnalytics(),
-    [status.baseUrl, status.connected]
+    [status.baseUrl, status.connected, status.modelLoaded, status.checkedAt]
   );
 
   const featureDistributions = data?.featureDistributions ?? [];
@@ -124,6 +124,89 @@ export function DatasetAnalyticsPage() {
           isLoading={isLoading}
         />
       </div>
+
+      {/* Exported Kaggle Split & Target Class Taxonomy */}
+      {(data?.developmentRows != null ||
+        data?.holdoutRows != null ||
+        (data?.classNames && data.classNames.length > 0)) && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <Card
+            title="Train / Holdout Split Summary"
+            subtitle="Dataset partitioning exported in evaluation_metrics.json & run_summary.json"
+            className="lg:col-span-5"
+          >
+            <dl className="divide-y divide-white/[0.06] text-xs">
+              <div className="py-2.5 flex items-center justify-between gap-4">
+                <dt className="text-[#89838F]">Development Split</dt>
+                <dd className="font-mono text-[#F3F1F5] tabular-nums">
+                  {data?.developmentRows != null
+                    ? `${data.developmentRows.toLocaleString()} rows`
+                    : 'Unavailable'}
+                </dd>
+              </div>
+              <div className="py-2.5 flex items-center justify-between gap-4">
+                <dt className="text-[#89838F]">Holdout Split</dt>
+                <dd className="font-mono text-[#F3F1F5] tabular-nums">
+                  {data?.holdoutRows != null
+                    ? `${data.holdoutRows.toLocaleString()} rows${
+                        data.holdoutFraction != null
+                          ? ` (${(data.holdoutFraction * 100).toFixed(0)}%)`
+                          : ''
+                      }`
+                    : 'Unavailable'}
+                </dd>
+              </div>
+              <div className="py-2.5 flex items-center justify-between gap-4">
+                <dt className="text-[#89838F]">Total Target Labels</dt>
+                <dd className="font-mono text-[#F3F1F5] tabular-nums">
+                  {data?.classNames?.length ?? 'Unavailable'}
+                </dd>
+              </div>
+              {data?.datasetSource && (
+                <div className="py-2.5 flex items-center justify-between gap-4">
+                  <dt className="text-[#89838F]">Kaggle Source</dt>
+                  <dd className="font-mono text-[#89838F] truncate max-w-[240px]">
+                    {data.datasetSource}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </Card>
+
+          <Card
+            title="Target Label Taxonomy"
+            subtitle={`${data?.classNames?.length ?? 0} exported classes in model_metadata.json`}
+            className="lg:col-span-7"
+          >
+            {data?.classNames && data.classNames.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto pr-1">
+                {data.classNames.map((cls) => {
+                  const isBenign = cls.toLowerCase().includes('benign');
+                  return (
+                    <span
+                      key={cls}
+                      className={`px-2 py-1 rounded-md font-mono text-[11px] border ${
+                        isBenign
+                          ? 'bg-[#27D69B]/10 border-[#27D69B]/30 text-[#27D69B]'
+                          : 'bg-[#111019] border-white/[0.08] text-[#F3F1F5]'
+                      }`}
+                    >
+                      {cls}
+                    </span>
+                  );
+                })}
+              </div>
+            ) : (
+              <EmptyState
+                compact
+                icon={<Layers className="h-5 w-5" />}
+                title="Target class list unavailable"
+                description="Class names will appear here once model_metadata.json is connected."
+              />
+            )}
+          </Card>
+        </div>
+      )}
 
       {/* Class Distribution & Attack Type Distribution */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">

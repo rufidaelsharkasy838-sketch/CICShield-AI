@@ -16,8 +16,16 @@ interface RawHealthResponse {
   status?: string;
   model_loaded?: boolean;
   modelLoaded?: boolean;
+  binaryModelLoaded?: boolean;
+  multiclassModelLoaded?: boolean;
+  featureSchemaLoaded?: boolean;
   active_model?: string | null;
   activeModelName?: string | null;
+  availableModelSlots?: Array<{
+    modelId: string;
+    modelName: string;
+    taskType: 'binary' | 'multiclass';
+  }>;
   message?: string;
 }
 
@@ -31,7 +39,11 @@ export const cicshieldApi = {
         connected: false,
         baseUrl: '',
         modelLoaded: false,
+        binaryModelLoaded: false,
+        multiclassModelLoaded: false,
+        featureSchemaLoaded: false,
         activeModelName: null,
+        availableModelSlots: [],
         message: 'Waiting for FastAPI backend configuration',
         checkedAt,
       };
@@ -43,7 +55,11 @@ export const cicshieldApi = {
         connected: false,
         baseUrl,
         modelLoaded: false,
+        binaryModelLoaded: false,
+        multiclassModelLoaded: false,
+        featureSchemaLoaded: false,
         activeModelName: null,
+        availableModelSlots: [],
         message: res.error?.message ?? 'Backend unreachable',
         checkedAt,
       };
@@ -56,7 +72,11 @@ export const cicshieldApi = {
       connected: true,
       baseUrl,
       modelLoaded,
+      binaryModelLoaded: Boolean(res.data.binaryModelLoaded),
+      multiclassModelLoaded: Boolean(res.data.multiclassModelLoaded),
+      featureSchemaLoaded: Boolean(res.data.featureSchemaLoaded),
       activeModelName,
+      availableModelSlots: res.data.availableModelSlots ?? [],
       message:
         res.data.message ??
         (modelLoaded ? 'Backend connected & model ready' : 'Backend reachable, awaiting model artifacts'),

@@ -80,11 +80,12 @@ export interface ModelMetrics {
   modelId: string;
   modelName: string;
   algorithmFamily: string;
+  taskType?: 'binary' | 'multiclass' | null;
   accuracy: number;
   precision: number;
   recall: number;
   f1Score: number;
-  rocAuc: number;
+  rocAuc: number | null;
   trainingTimeSec: number | null;
   inferenceTimeMs: number | null;
   trainedOnSamples?: number | null;
@@ -92,6 +93,7 @@ export interface ModelMetrics {
   rocCurve?: CurvePoint[] | null;
   prCurve?: CurvePoint[] | null;
   isPrimary?: boolean;
+  isDeployed?: boolean;
 }
 
 export interface ModelComparisonPayload {
@@ -142,13 +144,19 @@ export interface MissingValueStat {
 
 export interface DatasetStatistics {
   datasetName: string;
+  datasetSource?: string | null;
+  lastUpdatedAt?: string | null;
   totalRows: number | null;
   totalFeatures: number | null;
+  developmentRows?: number | null;
+  holdoutRows?: number | null;
+  holdoutFraction?: number | null;
   benignCount: number | null;
   attackCount: number | null;
   attackCategoriesCount: number | null;
   missingValuesTotal: number | null;
   duplicateRowsCount: number | null;
+  classNames?: string[];
   classDistribution: ClassDistributionItem[];
   attackCategoryDistribution: AttackCategoryPoint[];
   featureDistributions: FeatureDistributionStat[];
@@ -160,6 +168,7 @@ export interface GlobalFeatureImportanceItem {
   featureLabel: string;
   meanAbsShap: number;
   importanceRank: number;
+  metricName?: string | null;
 }
 
 export interface ShapSummaryPoint {
@@ -173,7 +182,9 @@ export interface ExplainableAiPayload {
   modelName: string | null;
   explainerType: string | null;
   sampleCount: number | null;
+  importanceMetricLabel?: string | null;
   globalImportance: GlobalFeatureImportanceItem[];
+  permutationImportance?: GlobalFeatureImportanceItem[];
   shapSummaryPoints: ShapSummaryPoint[];
   latestLocalExplanation: {
     predictionId: string;
@@ -218,11 +229,21 @@ export interface OverviewSummary {
   } | null;
 }
 
+export interface ModelSlotSummary {
+  modelId: string;
+  modelName: string;
+  taskType: 'binary' | 'multiclass';
+}
+
 export interface BackendHealthStatus {
   connected: boolean;
   baseUrl: string;
   modelLoaded: boolean;
+  binaryModelLoaded?: boolean;
+  multiclassModelLoaded?: boolean;
+  featureSchemaLoaded?: boolean;
   activeModelName: string | null;
+  availableModelSlots?: ModelSlotSummary[];
   message: string;
   checkedAt: string | null;
 }

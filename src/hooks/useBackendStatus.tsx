@@ -17,7 +17,11 @@ const INITIAL_STATUS: BackendHealthStatus = {
   connected: false,
   baseUrl: getConfiguredApiBaseUrl(),
   modelLoaded: false,
+  binaryModelLoaded: false,
+  multiclassModelLoaded: false,
+  featureSchemaLoaded: false,
   activeModelName: null,
+  availableModelSlots: [],
   message: 'Waiting for trained model artifacts',
   checkedAt: null,
 };

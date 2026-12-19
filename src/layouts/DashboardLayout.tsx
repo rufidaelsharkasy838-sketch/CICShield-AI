@@ -136,7 +136,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
 
         {/* Sidebar Footer Controls */}
         <div className="p-3 border-t border-white/[0.07] space-y-2 shrink-0">
-          {(!isCollapsed || isMobileOpen) && (
+          {!isCollapsed || isMobileOpen ? (
             <button
               type="button"
               onClick={openConfigModal}
@@ -146,12 +146,32 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
                 <ConnectionIndicator
                   connected={status.connected}
                   modelLoaded={status.modelLoaded}
+                  isChecking={isChecking}
+                  modelCount={status.availableModelSlots?.length}
                 />
                 <p className="mt-0.5 text-[11px] text-[#89838F] truncate">
                   {status.baseUrl ? status.baseUrl : 'FastAPI endpoint unset'}
                 </p>
               </div>
               <Server className="h-3.5 w-3.5 shrink-0 text-[#89838F]" aria-hidden="true" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={openConfigModal}
+              title={status.message}
+              aria-label="Inspect backend health status"
+              className="w-full flex items-center justify-center rounded-lg bg-[#17131B] border border-[#271F2E] py-2.5 hover:border-[#3B2C47] transition-colors"
+            >
+              <span
+                className={`h-2.5 w-2.5 rounded-full ${
+                  status.connected && status.modelLoaded
+                    ? 'bg-[#27D69B]'
+                    : status.connected
+                    ? 'bg-[#F4B544]'
+                    : 'bg-[#FF3155]'
+                }`}
+              />
             </button>
           )}
 
@@ -207,7 +227,28 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
             </div>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={openConfigModal}
+              title={status.message}
+              aria-label={`Health check status: ${status.message}`}
+              className={`hidden md:inline-flex items-center gap-2 rounded-lg border px-3 py-2 transition-colors whitespace-nowrap shrink-0 ${
+                status.connected && status.modelLoaded
+                  ? 'bg-[#27D69B]/10 border-[#27D69B]/30 hover:border-[#27D69B]/60'
+                  : status.connected
+                  ? 'bg-[#F4B544]/10 border-[#F4B544]/30 hover:border-[#F4B544]/60'
+                  : 'bg-[#17131B] border-[#C8203B]/40 hover:border-[#FF3155]/70'
+              }`}
+            >
+              <ConnectionIndicator
+                connected={status.connected}
+                modelLoaded={status.modelLoaded}
+                isChecking={isChecking}
+                modelCount={status.availableModelSlots?.length}
+              />
+            </button>
+
             <button
               type="button"
               onClick={() => void refreshStatus()}

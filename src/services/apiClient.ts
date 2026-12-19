@@ -51,8 +51,17 @@ export async function apiRequest<T>(
     if (!response.ok) {
       let detail = response.statusText;
       try {
-        const errBody = (await response.json()) as { detail?: string; message?: string };
-        detail = errBody.detail ?? errBody.message ?? detail;
+        const errBody = (await response.json()) as {
+          detail?: string | { message?: string; fieldErrors?: Record<string, string> };
+          message?: string;
+        };
+        if (typeof errBody.detail === 'string') {
+          detail = errBody.detail;
+        } else if (errBody.detail && typeof errBody.detail === 'object') {
+          detail = errBody.detail.message ?? JSON.stringify(errBody.detail);
+        } else if (typeof errBody.message === 'string') {
+          detail = errBody.message;
+        }
       } catch {
         // Ignore JSON parse errors on non-OK responses
       }

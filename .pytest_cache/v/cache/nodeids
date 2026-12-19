@@ -1,0 +1,8 @@
+[
+  "backend/tests/test_api.py::test_dynamic_feature_validation_and_prediction_with_loaded_model",
+  "backend/tests/test_api.py::test_endpoints_return_unavailable_when_artifacts_missing",
+  "backend/tests/test_api.py::test_real_kaggle_endpoints_and_binary_multiclass_predictions",
+  "backend/tests/test_core.py::TestConfigAndArtifactLoader::test_empty_artifacts_directory_returns_unavailable_state",
+  "backend/tests/test_core.py::TestConfigAndArtifactLoader::test_metadata_driven_feature_schema_loading_preserves_exact_order",
+  "backend/tests/test_core.py::TestConfigAndArtifactLoader::test_real_kaggle_artifacts_load_with_exact_57_features"
+]

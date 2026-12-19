@@ -88,6 +88,49 @@ export function BackendConfigModal() {
             </p>
           </div>
 
+          <div className="rounded-lg bg-[#111019] border border-white/[0.06] p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-medium text-[#F3F1F5]">Live Health Diagnostics</p>
+              <span
+                className={`text-[11px] font-mono ${
+                  status.connected && status.modelLoaded
+                    ? 'text-[#27D69B]'
+                    : status.connected
+                    ? 'text-[#F4B544]'
+                    : 'text-[#FF3155]'
+                }`}
+              >
+                {status.connected ? 'HTTP 200 OK' : 'Offline'}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-[11px]">
+              <div className="flex items-center justify-between rounded bg-[#17131B] px-2.5 py-1.5 border border-white/[0.04]">
+                <span className="text-[#89838F]">Binary Model</span>
+                <span className={status.binaryModelLoaded ? 'text-[#27D69B] font-mono' : 'text-[#89838F] font-mono'}>
+                  {status.binaryModelLoaded ? 'Loaded' : 'Unavailable'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between rounded bg-[#17131B] px-2.5 py-1.5 border border-white/[0.04]">
+                <span className="text-[#89838F]">Multiclass Model</span>
+                <span className={status.multiclassModelLoaded ? 'text-[#27D69B] font-mono' : 'text-[#89838F] font-mono'}>
+                  {status.multiclassModelLoaded ? 'Loaded' : 'Unavailable'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between rounded bg-[#17131B] px-2.5 py-1.5 border border-white/[0.04]">
+                <span className="text-[#89838F]">Feature Schema</span>
+                <span className={status.featureSchemaLoaded ? 'text-[#27D69B] font-mono' : 'text-[#89838F] font-mono'}>
+                  {status.featureSchemaLoaded ? 'Ready' : 'Missing'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between rounded bg-[#17131B] px-2.5 py-1.5 border border-white/[0.04]">
+                <span className="text-[#89838F]">Active Primary</span>
+                <span className="text-[#F3F1F5] font-mono truncate max-w-[100px]">
+                  {status.activeModelName ?? 'None'}
+                </span>
+              </div>
+            </div>
+          </div>
+
           <div className="rounded-lg bg-[#111019] border border-white/[0.06] p-3.5 space-y-2">
             <p className="text-xs font-medium text-[#F3F1F5]">Expected FastAPI Endpoints</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 font-mono text-[11px] text-[#89838F]">

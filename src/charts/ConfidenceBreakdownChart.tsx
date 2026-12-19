@@ -29,7 +29,7 @@ export function ConfidenceBreakdownChart({
     );
   }
 
-  const chartData = probabilities.map((p) => ({
+  const chartData = probabilities.slice(0, 6).map((p) => ({
     label: p.label,
     percent: Number((p.probability * 100).toFixed(2)),
     isAttack: p.isAttack,
@@ -51,7 +51,7 @@ export function ConfidenceBreakdownChart({
           <YAxis
             type="category"
             dataKey="label"
-            width={88}
+            width={118}
             tick={{ fill: '#F3F1F5', fontSize: 11 }}
             axisLine={false}
             tickLine={false}

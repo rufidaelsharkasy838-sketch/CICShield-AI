@@ -10,6 +10,12 @@ ThreatSeverity = Literal["Low", "Medium", "High", "Critical"]
 FeatureInputType = Literal["integer", "float"]
 
 
+class ModelSlotSummary(BaseModel):
+    modelId: str
+    modelName: str
+    taskType: Literal["binary", "multiclass"]
+
+
 class HealthResponse(BaseModel):
     status: str = "ok"
     modelLoaded: bool = False
@@ -17,6 +23,7 @@ class HealthResponse(BaseModel):
     binaryModelLoaded: bool = False
     multiclassModelLoaded: bool = False
     availableModels: List[str] = Field(default_factory=list)
+    availableModelSlots: List[ModelSlotSummary] = Field(default_factory=list)
     featureSchemaLoaded: bool = False
     message: str
     artifactsDir: str
@@ -102,11 +109,12 @@ class ModelMetrics(BaseModel):
     modelId: str
     modelName: str
     algorithmFamily: str
+    taskType: Optional[Literal["binary", "multiclass"]] = None
     accuracy: float
     precision: float
     recall: float
     f1Score: float
-    rocAuc: float
+    rocAuc: Optional[float] = None
     trainingTimeSec: Optional[float] = None
     inferenceTimeMs: Optional[float] = None
     trainedOnSamples: Optional[int] = None
@@ -114,6 +122,7 @@ class ModelMetrics(BaseModel):
     rocCurve: Optional[List[CurvePoint]] = None
     prCurve: Optional[List[CurvePoint]] = None
     isPrimary: Optional[bool] = None
+    isDeployed: Optional[bool] = None
 
 
 class ModelComparisonPayload(BaseModel):
@@ -164,13 +173,19 @@ class MissingValueStat(BaseModel):
 
 class DatasetStatistics(BaseModel):
     datasetName: str = "CIC-IDS-Collection"
+    datasetSource: Optional[str] = None
+    lastUpdatedAt: Optional[str] = None
     totalRows: Optional[int] = None
     totalFeatures: Optional[int] = None
+    developmentRows: Optional[int] = None
+    holdoutRows: Optional[int] = None
+    holdoutFraction: Optional[float] = None
     benignCount: Optional[int] = None
     attackCount: Optional[int] = None
     attackCategoriesCount: Optional[int] = None
     missingValuesTotal: Optional[int] = None
     duplicateRowsCount: Optional[int] = None
+    classNames: List[str] = Field(default_factory=list)
     classDistribution: List[ClassDistributionItem] = Field(default_factory=list)
     attackCategoryDistribution: List[AttackCategoryPoint] = Field(default_factory=list)
     featureDistributions: List[FeatureDistributionStat] = Field(default_factory=list)
@@ -182,6 +197,7 @@ class GlobalFeatureImportanceItem(BaseModel):
     featureLabel: str
     meanAbsShap: float
     importanceRank: int
+    metricName: Optional[str] = None
 
 
 class ShapSummaryPoint(BaseModel):
@@ -203,7 +219,9 @@ class ExplainableAiPayload(BaseModel):
     modelName: Optional[str] = None
     explainerType: Optional[str] = None
     sampleCount: Optional[int] = None
+    importanceMetricLabel: Optional[str] = None
     globalImportance: List[GlobalFeatureImportanceItem] = Field(default_factory=list)
+    permutationImportance: List[GlobalFeatureImportanceItem] = Field(default_factory=list)
     shapSummaryPoints: List[ShapSummaryPoint] = Field(default_factory=list)
     latestLocalExplanation: Optional[LocalExplanation] = None
 

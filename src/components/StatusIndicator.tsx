@@ -62,15 +62,30 @@ export function VerdictIndicator({ verdict }: { verdict: TrafficVerdict }) {
 export function ConnectionIndicator({
   connected,
   modelLoaded,
+  isChecking = false,
+  modelCount,
 }: {
   connected: boolean;
   modelLoaded: boolean;
+  isChecking?: boolean;
+  modelCount?: number;
 }) {
+  if (isChecking) {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#89838F] whitespace-nowrap">
+        <span className="h-2 w-2 rounded-full bg-[#F4B544] animate-pulse shrink-0" aria-hidden="true" />
+        <span>Checking Backend...</span>
+      </span>
+    );
+  }
+
   if (connected && modelLoaded) {
     return (
       <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#27D69B] whitespace-nowrap">
         <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span>Model Connected</span>
+        <span>
+          Backend &amp; ML Ready{modelCount && modelCount > 0 ? ` (${modelCount})` : ''}
+        </span>
       </span>
     );
   }
@@ -79,15 +94,15 @@ export function ConnectionIndicator({
     return (
       <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F4B544] whitespace-nowrap">
         <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span>API Connected · Awaiting Model</span>
+        <span>Backend Online · Models Missing</span>
       </span>
     );
   }
 
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#89838F] whitespace-nowrap">
-      <Info className="h-3.5 w-3.5 shrink-0 text-[#C8203B]" aria-hidden="true" />
-      <span>Awaiting Backend</span>
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#FF3155] whitespace-nowrap">
+      <Info className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span>Backend Disconnected</span>
     </span>
   );
 }

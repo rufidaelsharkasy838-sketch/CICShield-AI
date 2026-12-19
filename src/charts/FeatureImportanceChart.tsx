@@ -18,12 +18,22 @@ import { ChartTooltip } from './ChartTooltip';
 export function GlobalFeatureImportanceChart({
   data,
   isLoading = false,
+  seriesName = 'Importance',
+  barColor = '#C8203B',
+  emptyTitle = 'Global feature importance not loaded',
+  emptyDescription = 'Feature importance scores across the trained classifier will appear here once XAI artifacts are connected.',
+  decimals = 2,
 }: {
   data: GlobalFeatureImportanceItem[];
   isLoading?: boolean;
+  seriesName?: string;
+  barColor?: string;
+  emptyTitle?: string;
+  emptyDescription?: string;
+  decimals?: number;
 }) {
   if (isLoading) {
-    return <SkeletonBlock className="h-72 w-full" />;
+    return <SkeletonBlock className="h-80 w-full" />;
   }
 
   if (!data || data.length === 0) {
@@ -31,17 +41,19 @@ export function GlobalFeatureImportanceChart({
       <EmptyState
         compact
         icon={<BrainCircuit className="h-5 w-5" />}
-        title="Global SHAP importance not loaded"
-        description="Mean absolute SHAP values across the trained classifier will appear here once XAI artifacts are connected."
+        title={emptyTitle}
+        description={emptyDescription}
         artifactHint="GET /api/xai/global -> globalImportance[]"
       />
     );
   }
 
+  const topItems = data.slice(0, 15);
+
   return (
-    <div className="h-72 w-full">
+    <div className="h-80 w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, left: 20, bottom: 0 }}>
+        <BarChart data={topItems} layout="vertical" margin={{ top: 4, right: 16, left: 20, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" horizontal={false} />
           <XAxis
             type="number"
@@ -52,7 +64,7 @@ export function GlobalFeatureImportanceChart({
           <YAxis
             type="category"
             dataKey="featureLabel"
-            width={150}
+            width={160}
             tick={{ fill: '#F3F1F5', fontSize: 11 }}
             axisLine={false}
             tickLine={false}
@@ -60,17 +72,17 @@ export function GlobalFeatureImportanceChart({
           <Tooltip
             content={
               <ChartTooltip
-                valueFormatter={(v) => (typeof v === 'number' ? v.toFixed(4) : String(v))}
+                valueFormatter={(v) => (typeof v === 'number' ? v.toFixed(decimals) : String(v))}
               />
             }
             cursor={{ fill: 'rgba(255, 49, 85, 0.08)' }}
           />
           <Bar
             dataKey="meanAbsShap"
-            name="Mean |SHAP|"
-            fill="#C8203B"
+            name={seriesName}
+            fill={barColor}
             radius={[0, 4, 4, 0]}
-            maxBarSize={20}
+            maxBarSize={18}
           />
         </BarChart>
       </ResponsiveContainer>
