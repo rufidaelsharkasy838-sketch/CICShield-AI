@@ -20,14 +20,19 @@ logger = logging.getLogger("cicshield.main")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("Starting %s...", settings.app_name)
+
     registry = ArtifactRegistry(settings)
     registry.load_all()
 
     app.state.registry = registry
     app.state.artifact_service = ArtifactService(registry)
-    app.state.prediction_service = PredictionService(registry, InferenceEngine())
+    app.state.prediction_service = PredictionService(
+        registry,
+        InferenceEngine()
+    )
 
     yield
+
     logger.info("Shutting down %s.", settings.app_name)
 
 
@@ -48,13 +53,35 @@ def create_app() -> FastAPI:
     )
 
     @app.exception_handler(Exception)
-    async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-        logger.exception("Unhandled error on %s %s: %s", request.method, request.url.path, exc)
-        return JSONResponse(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            content={"detail": "Internal server error during request processing."},
+    async def unhandled_exception_handler(
+        request: Request,
+        exc: Exception
+    ) -> JSONResponse:
+        logger.exception(
+            "Unhandled error on %s %s: %s",
+            request.method,
+            request.url.path,
+            exc
         )
 
+        return JSONResponse(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            content={
+                "detail": "Internal server error during request processing."
+            },
+        )
+
+    # Root endpoint
+    @app.get("/", tags=["Root"])
+    async def root():
+        return {
+            "name": settings.app_name,
+            "status": "ok",
+            "health": "/health",
+            "docs": "/docs",
+        }
+
+    # Application routers
     app.include_router(health.router)
     app.include_router(overview.router)
     app.include_router(features.router)
