@@ -48,6 +48,19 @@ html, body, [class*="css"] { font-family:'Manrope',sans-serif; }
 [data-testid="stHeader"] { background:transparent; }
 [data-testid="stSidebar"] { background:linear-gradient(180deg,#0b192a,#081321); border-right:1px solid var(--line); }
 [data-testid="stSidebar"] * { color:#eaf3ff; }
+/* Keep numeric input text readable on Streamlit's light input background. */
+[data-testid="stSidebar"] [data-baseweb="input"],
+[data-testid="stSidebar"] [data-baseweb="input"] input,
+[data-testid="stSidebar"] input {
+    background-color:#f5f8fc !important;
+    color:#10243a !important;
+    -webkit-text-fill-color:#10243a !important;
+    caret-color:#10243a !important;
+}
+[data-testid="stSidebar"] [data-baseweb="input"] input::placeholder {
+    color:#60758d !important;
+    -webkit-text-fill-color:#60758d !important;
+}
 .block-container { padding-top:1.5rem; padding-bottom:3rem; max-width:1500px; }
 h1,h2,h3 { color:#f2f7ff !important; letter-spacing:-.035em; }
 p, label, .stCaption { color:#a9bdd4; }
