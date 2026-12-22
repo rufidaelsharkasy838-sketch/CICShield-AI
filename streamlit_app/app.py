@@ -28,10 +28,6 @@ METADATA_PATH = ARTIFACTS / "models" / "model_metadata.json"
 SUMMARY_PATH = ARTIFACTS / "run_summary.json"
 
 FIGURES_DIR = ARTIFACTS / "reports" / "figures"
-METRICS_PATH = ROOT / "reports" / "evaluation_metrics.json"
-METADATA_PATH = ROOT / "models" / "model_metadata.json"
-SUMMARY_PATH = ROOT / "reports" / "run_summary.json"
-FIGURES_DIR = ROOT / "reports" / "figures"
 
 st.set_page_config(
     page_title="CICShield AI | Network Defense",
@@ -124,10 +120,10 @@ bundle = load_bundle(str(MODEL_PATH))
 metrics = load_json(str(METRICS_PATH))
 metadata = load_json(str(METADATA_PATH))
 summary = load_json(str(SUMMARY_PATH))
-importance_df = load_csv(str(ROOT / "reports" / "global_feature_importance.csv"))
-permutation_df = load_csv(str(ROOT / "reports" / "permutation_importance.csv"))
-multi_comparison = load_csv(str(ROOT / "reports" / "multiclass_model_comparison.csv"))
-binary_comparison = load_csv(str(ROOT / "reports" / "binary_model_comparison.csv"))
+importance_df = load_csv(str(ARTIFACTS / "reports" / "global_feature_importance.csv"))
+permutation_df = load_csv(str(ARTIFACTS / "reports" / "permutation_importance.csv"))
+multi_comparison = load_csv(str(ARTIFACTS / "reports" / "multiclass_model_comparison.csv"))
+binary_comparison = load_csv(str(ARTIFACTS / "reports" / "binary_model_comparison.csv"))
 
 # Use bundle as authoritative source for feature/class order.
 features = list(bundle.get("feature_names", [])) if bundle else list(metadata.get("features", []))
@@ -221,41 +217,50 @@ with st.sidebar:
         ["Overview", "Live Prediction", "Model Performance", "Explainable AI", "Dataset Insights"],
         label_visibility="visible",
     )
-    st.markdown("---")
-    st.markdown("**SYSTEM STATUS**")
-    if bundle:
-        st.success("Trained model bundle loaded")
-    else:
-        st.warning("Model bundle not found")
-    st.caption("Expected: `models/cicshield_models.joblib`")
-    st.markdown("---")
-    st.caption("CICShield AI · Academic Network Intrusion Detection")
-
-    # Live controls stay in the left sidebar so the prediction remains central.
+    # Live controls are placed directly after navigation so they are easy to find.
     sidebar_values = {}
     sidebar_mode = "Binary"
     sidebar_run = False
     if page == "Live Prediction" and bundle and features:
         st.markdown("---")
         st.markdown("### 🎛️ Flow controls")
+        st.caption("Edit signals here. The result updates when you press Analyze.")
         sidebar_mode = st.radio("Prediction task", ["Binary", "Multiclass"], horizontal=True)
         primary_features = features[:min(8, len(features))]
         for feature in primary_features:
             lo, hi, step = feature_default(feature)
-            sidebar_values[feature] = st.slider(
+            sidebar_values[feature] = st.number_input(
                 feature, min_value=float(lo), max_value=float(hi),
-                value=0.0, step=float(step), key=f"side_{feature}"
+                value=0.0, step=float(step), format="%.4f", key=f"side_{feature}"
             )
         remaining = features[len(primary_features):]
         if remaining:
-            with st.expander(f"Advanced signals · {len(remaining)}"):
+            with st.expander(f"Advanced signals · {len(remaining)} more features"):
                 for feature in remaining:
                     lo, hi, step = feature_default(feature)
                     sidebar_values[feature] = st.number_input(
                         feature, min_value=float(lo), max_value=float(hi),
-                        value=0.0, step=float(step), key=f"side_adv_{feature}"
+                        value=0.0, step=float(step), format="%.4f", key=f"side_adv_{feature}"
                     )
-        sidebar_run = st.button("⚡ ANALYZE FLOW", use_container_width=True)
+        col_a, col_b = st.columns(2)
+        with col_a:
+            sidebar_run = st.button("⚡ ANALYZE", use_container_width=True)
+        with col_b:
+            if st.button("↺ RESET", use_container_width=True):
+                for feature in features:
+                    st.session_state.pop(f"side_{feature}", None)
+                    st.session_state.pop(f"side_adv_{feature}", None)
+                st.rerun()
+
+    st.markdown("---")
+    st.markdown("**SYSTEM STATUS**")
+    if bundle:
+        st.success("Trained model bundle loaded")
+    else:
+        st.warning("Model bundle not found")
+    st.caption("Model: `backend/artifacts/models/cicshield_models.joblib`")
+    st.markdown("---")
+    st.caption("CICShield AI · Academic Network Intrusion Detection")
 
 # ------------------------------ Header ------------------------------
 st.markdown("""
@@ -293,7 +298,7 @@ if page == "Overview":
             fig.update_yaxes(range=[0,1])
             st.plotly_chart(plotly_theme(fig), use_container_width=True)
         else:
-            st.info("Model comparison metrics will appear here after `reports/evaluation_metrics.json` is added.")
+            st.info("Model comparison metrics will appear here after `backend/artifacts/evaluation_metrics.json` is added.")
     with right:
         if classes:
             class_df = pd.DataFrame({"Traffic class": classes})
@@ -313,7 +318,7 @@ if page == "Overview":
 elif page == "Live Prediction":
     section("Interactive network-flow analyzer")
     if not bundle:
-        st.error("The trained model bundle is missing. Add `models/cicshield_models.joblib` from the Kaggle output folder.")
+        st.error("The trained model bundle is missing. Check `backend/artifacts/models/cicshield_models.joblib` in the GitHub repository.")
         st.stop()
     if not features:
         st.error("No feature list found inside the model bundle.")
@@ -359,7 +364,7 @@ elif page == "Model Performance":
         with tab:
             df = metric_rows(task)
             if df.empty:
-                st.info(f"No saved {title.lower()} evaluation metrics found. Add `reports/evaluation_metrics.json`.")
+                st.info(f"No saved {title.lower()} evaluation metrics found. Add `backend/artifacts/evaluation_metrics.json`.")
             else:
                 st.dataframe(df, use_container_width=True, hide_index=True)
                 metric_cols = [c for c in ["Accuracy","Precision","Recall","F1","ROC_AUC"] if c in df.columns]
@@ -403,7 +408,7 @@ elif page == "Explainable AI":
             else:
                 st.dataframe(imp.head(20), use_container_width=True)
         else:
-            st.info("`reports/global_feature_importance.csv` not found yet.")
+            st.info("`backend/artifacts/reports/global_feature_importance.csv` not found yet.")
     with right:
         if not permutation_df.empty:
             p = permutation_df.copy()
@@ -417,7 +422,7 @@ elif page == "Explainable AI":
             else:
                 st.dataframe(p.head(20), use_container_width=True)
         else:
-            st.info("`reports/permutation_importance.csv` not found yet.")
+            st.info("`backend/artifacts/reports/permutation_importance.csv` not found yet.")
     st.markdown('<div class="panel"><b>How to read this page</b><p class="small-muted">Global importance summarizes which features the fitted model uses most. Permutation importance estimates how much holdout performance changes when a feature is shuffled. These are model explanations, not proof of causation.</p></div>', unsafe_allow_html=True)
 
 elif page == "Dataset Insights":
