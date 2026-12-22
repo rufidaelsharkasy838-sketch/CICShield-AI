@@ -15,8 +15,19 @@ import streamlit as st
 
 warnings.filterwarnings("ignore")
 
-ROOT = Path(__file__).resolve().parent
-MODEL_PATH = ROOT / "models" / "cicshield_models.joblib"
+ROOT = Path(__file__).resolve().parent.parent
+
+ARTIFACTS = ROOT / "backend" / "artifacts"
+
+MODEL_PATH = ARTIFACTS / "models" / "cicshield_models.joblib"
+
+METRICS_PATH = ARTIFACTS / "evaluation_metrics.json"
+
+METADATA_PATH = ARTIFACTS / "models" / "model_metadata.json"
+
+SUMMARY_PATH = ARTIFACTS / "run_summary.json"
+
+FIGURES_DIR = ARTIFACTS / "reports" / "figures"
 METRICS_PATH = ROOT / "reports" / "evaluation_metrics.json"
 METADATA_PATH = ROOT / "models" / "model_metadata.json"
 SUMMARY_PATH = ROOT / "reports" / "run_summary.json"
